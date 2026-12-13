@@ -82,9 +82,14 @@ def llm_reply(history):
     badge = f"\n— {MODEL.split('/')[-1]} | {int(dt*1000)} ms | {toks/dt:.0f} tok/s" if dt > 0 else ""
     try:
         parsed = json.loads(msg[msg.index("{"):msg.rindex("}")+1])
-        return parsed["reply"] + badge, parsed.get("stage", "intake")
+        reply = parsed["reply"]
+        stage = parsed.get("stage", "intake")
     except Exception:
-        return msg.strip() + badge, "intake"
+        reply, stage = msg.strip(), "intake"
+    # The model sometimes mimics the runtime badge from history; strip it.
+    reply = "\n".join(l for l in reply.splitlines()
+                      if "tok/s" not in l and not l.strip().startswith("— DeepSeek")).strip()
+    return reply + badge, stage
 
 def handle_message(chat_id, sender, text):
     with lock:
